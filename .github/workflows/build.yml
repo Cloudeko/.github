@@ -1,0 +1,96 @@
+name: build
+
+# Runs mvn verify on Linux once for each profile, where Docker runs the containers of the tests that use
+# Testcontainers. On a push to main, it then deploys a snapshot version to GitHub Packages. The token of the run reads
+# the packages of other repositories of the organization, such as cloudeko-parent, through the Maven server with the
+# id github.
+on:
+  workflow_call:
+    inputs:
+      profiles:
+        description: >-
+          A JSON array of Maven profile names, such as '["", "oldest-databases"]'. Each runs mvn verify once, and an
+          empty name runs it without a profile.
+        required: false
+        type: string
+        default: '[""]'
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_ARGS: --batch-mode --no-transfer-progress
+  MAVEN_USERNAME: ${{ github.actor }}
+  MAVEN_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(inputs.profiles) }}
+    name: verify (${{ matrix.profile || 'default' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      checks: write
+      packages: read
+    env:
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          server-id: github
+          server-username: MAVEN_USERNAME
+          server-password: MAVEN_TOKEN
+
+      - name: Verify
+        run: mvn verify ${PROFILE:+"-P$PROFILE"}
+
+      - name: Test report
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
+        if: always()
+        with:
+          report_paths: '**/target/surefire-reports/TEST-*.xml'
+          check_name: tests (${{ matrix.profile || 'default' }})
+          annotate_only: true
+          detailed_summary: true
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-reports-${{ matrix.profile || 'default' }}
+          path: '**/target/surefire-reports/**'
+
+  publish-snapshot:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          server-id: github
+          server-username: MAVEN_USERNAME
+          server-password: MAVEN_TOKEN
+
+      - name: Read the version
+        id: version
+        run: echo "value=$(mvn --quiet -DforceStdout help:evaluate -Dexpression=project.version)" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the snapshot
+        if: endsWith(steps.version.outputs.value, '-SNAPSHOT')
+        run: mvn -DskipTests deploy

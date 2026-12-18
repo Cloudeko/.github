@@ -1,0 +1,26 @@
+name: renovate
+
+# Runs Renovate once a day on each Cloudeko repository that has a renovate.json. The token RENOVATE_TOKEN opens the pull
+# requests and reads the packages of the organization. Renovate gets it a second time as the Renovate secret
+# RENOVATE_TOKEN, which the host rule of default.json uses for the GitHub Packages Maven registry.
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
+        with:
+          token: ${{ secrets.RENOVATE_TOKEN }}
+        env:
+          RENOVATE_AUTODISCOVER: 'true'
+          RENOVATE_AUTODISCOVER_FILTER: Cloudeko/*
+          RENOVATE_ONBOARDING: 'false'
+          RENOVATE_SECRETS: '{"RENOVATE_TOKEN": "${{ secrets.RENOVATE_TOKEN }}"}'

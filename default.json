@@ -1,0 +1,52 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "The Renovate preset of every Cloudeko repository.",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "deps",
+  "semanticCommitScope": null,
+  "automerge": false,
+  "hostRules": [
+    {
+      "description": "Reads the GitHub Packages Maven registry with the token of the run.",
+      "hostType": "maven",
+      "matchHost": "https://maven.pkg.github.com/cloudeko/",
+      "token": "{{ secrets.RENOVATE_TOKEN }}"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Looks up the dev.cloudeko artifacts, cloudeko-parent included, in GitHub Packages. Each update gets its own pull request.",
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["dev.cloudeko:*"],
+      "registryUrls": ["https://maven.pkg.github.com/cloudeko/*"]
+    },
+    {
+      "description": "Updates Vert.x in one pull request.",
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["io.vertx:*"],
+      "groupName": "Vert.x"
+    },
+    {
+      "description": "Updates the test libraries in one pull request: JUnit, AssertJ, Testcontainers, and the JDBC drivers.",
+      "matchDatasources": ["maven"],
+      "matchPackageNames": [
+        "org.junit:*",
+        "org.junit.jupiter:*",
+        "org.junit.platform:*",
+        "org.assertj:*",
+        "org.testcontainers:*",
+        "org.postgresql:postgresql",
+        "org.mariadb.jdbc:mariadb-java-client",
+        "com.microsoft.sqlserver:mssql-jdbc",
+        "org.xerial:sqlite-jdbc"
+      ],
+      "groupName": "test libraries"
+    },
+    {
+      "description": "Keeps protobuf on 4.36. protoc 4.37 writes code that needs every imported proto compiled by protoc 4.37 too.",
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["com.google.protobuf:*"],
+      "allowedVersions": "<4.37"
+    }
+  ]
+}
