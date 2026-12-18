@@ -3,7 +3,7 @@ name: native
 # Builds the native binary of a service on each platform it ships for with mvn -Pnative verify, which also runs the
 # start test of the repository through failsafe. It then uploads the binary as an archive: <BINARY>-<PLATFORM>.tar.gz,
 # or <BINARY>-windows-x64.zip on Windows. A native image builds only on the platform it runs on. On Linux it builds in
-# the Mandrel builder image, as on a developer machine. On Windows and macOS it builds with Mandrel on the runner.
+# the Mandrel builder image, as on a developer machine. On Windows it builds with Mandrel on the runner.
 on:
   workflow_call:
     inputs:
@@ -46,8 +46,6 @@ jobs:
           - platform: windows-x64
             runner: windows-latest
             extension: .exe
-          - platform: macos-arm64
-            runner: macos-latest
     name: native (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -86,14 +84,12 @@ jobs:
             --entrypoint /opt/maven/bin/mvn "$MANDREL_IMAGE" \
             -Pnative verify -pl "$MODULE" -am -Dspotless.check.skip=true -DskipTests
 
-      # For a given version, setup-graalvm downloads mandrel-java25-darwin-aarch64, but Mandrel names its macOS archive
-      # mandrel-java25-macos-aarch64. Only the lookup of the latest release uses that name.
       - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
         if: runner.os != 'Linux'
         with:
           distribution: mandrel
           java-version: '25'
-          version: ${{ runner.os == 'macOS' && 'latest' || '25.0.5.1-Final' }}
+          version: 25.0.5.1-Final
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and test the native image with Mandrel

@@ -32,7 +32,7 @@ named by its profile, such as `verify (oldest-databases)`, or `verify (default)`
 | `ref` | no | The Git ref to build. Empty builds the commit of the run. |
 
 It runs `mvn -Pnative verify -pl <MODULE> -am`, which builds the binary and runs the start test of the repository
-through failsafe. When a test fails, it uploads the test reports. It uploads `<BINARY>-linux-x64.tar.gz`, `<BINARY>-linux-arm64.tar.gz`, `<BINARY>-macos-arm64.tar.gz` and
+through failsafe. When a test fails, it uploads the test reports. It uploads `<BINARY>-linux-x64.tar.gz`, `<BINARY>-linux-arm64.tar.gz` and
 `<BINARY>-windows-x64.zip`. Each archive has the binary at its top level.
 
 `release-please.yml` has the following inputs:

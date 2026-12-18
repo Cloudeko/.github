@@ -120,7 +120,7 @@ jobs:
       - name: Attach the binaries to the release
         run: >-
           gh release upload "$TAG"
-          "$BINARY-linux-x64.tar.gz" "$BINARY-linux-arm64.tar.gz" "$BINARY-windows-x64.zip" "$BINARY-macos-arm64.tar.gz"
+          "$BINARY-linux-x64.tar.gz" "$BINARY-linux-arm64.tar.gz" "$BINARY-windows-x64.zip"
           --clobber --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
