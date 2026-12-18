@@ -74,10 +74,15 @@ jobs:
       - name: Deploy
         run: mvn -DskipTests deploy
 
-      # The jars of a library start with the name of its repository, such as cloudeko-data-core-0.4.0.jar.
+      # The jars of a library start with the name of its repository, such as cloudeko-data-core-0.4.0.jar. A repository
+      # whose pom has no modules and the packaging pom, such as cloudeko-parent, builds no jar and attaches none.
       - name: Attach the jars to the release
         if: inputs.module == ''
         run: |
+          if ! grep -q '<modules>' pom.xml && grep -q '<packaging>pom</packaging>' pom.xml; then
+            echo "pom.xml builds no jar, so the release gets none."
+            exit 0
+          fi
           shopt -s nullglob
           name="${GITHUB_REPOSITORY#*/}"
           jars=(target/"$name"*.jar */target/"$name"*.jar)
