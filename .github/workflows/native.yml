@@ -54,8 +54,10 @@ jobs:
     defaults:
       run:
         shell: bash
+    # ARCHIVE is not named PLATFORM: environment variables on Windows ignore case, and the Visual Studio setup of the
+    # Windows runner sets Platform=x64, which would replace it.
     env:
-      PLATFORM: ${{ matrix.platform }}
+      ARCHIVE: ${{ inputs.binary }}-${{ matrix.platform }}
       EXTENSION: ${{ matrix.extension }}
     steps:
       - uses: actions/checkout@v7
@@ -63,7 +65,8 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
 
       # Writes the Maven server github to ~/.m2/settings.xml on every runner. On Linux, the Mandrel builder image reads
-      # it from there too.
+      # it from there too. Java takes user.home from the account of the user ID, and in the image the user ID 1001 of
+      # the runner is quarkus, with the home /home/quarkus, so MAVEN_OPTS sets user.home to the mounted /home/build.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -77,7 +80,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           maven="$(dirname "$(dirname "$(readlink -f "$(command -v mvn)")")")"
-          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/home/build -e MAVEN_ARGS -e MAVEN_USERNAME -e MAVEN_TOKEN \
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/home/build \
+            -e MAVEN_OPTS=-Duser.home=/home/build -e MAVEN_ARGS -e MAVEN_USERNAME -e MAVEN_TOKEN \
             -v "$HOME/.m2:/home/build/.m2" -v "$maven:/opt/maven:ro" -v "$PWD:$PWD" -w "$PWD" \
             --entrypoint /opt/maven/bin/mvn "$MANDREL_IMAGE" \
             -Pnative verify -pl "$MODULE" -am -Dspotless.check.skip=true -DskipTests
@@ -109,13 +113,13 @@ jobs:
           mkdir archive
           cp "$MODULE/target/$BINARY$EXTENSION" archive/
           if [ "$RUNNER_OS" = Windows ]; then
-            (cd archive && 7z a "../$BINARY-$PLATFORM.zip" "$BINARY$EXTENSION")
+            (cd archive && 7z a "../$ARCHIVE.zip" "$BINARY$EXTENSION")
           else
-            tar -czf "$BINARY-$PLATFORM.tar.gz" -C archive "$BINARY"
+            tar -czf "$ARCHIVE.tar.gz" -C archive "$BINARY"
           fi
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ inputs.binary }}-${{ matrix.platform }}
-          path: ${{ inputs.binary }}-${{ matrix.platform }}.*
+          name: ${{ env.ARCHIVE }}
+          path: ${{ env.ARCHIVE }}.*
           if-no-files-found: error
