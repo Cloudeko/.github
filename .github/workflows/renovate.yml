@@ -1,8 +1,9 @@
 name: renovate
 
-# Runs Renovate once a day on each Cloudeko repository that has a renovate.json. The token RENOVATE_TOKEN opens the pull
-# requests and reads the packages of the organization. Renovate gets it a second time as the Renovate secret
-# RENOVATE_TOKEN, which the host rule of default.json uses for the GitHub Packages Maven registry.
+# Runs Renovate once a day on each Cloudeko repository that has a renovate.json. The Cloudeko GitHub App opens the pull
+# requests with a token that lasts one run, made from the secrets RENOVATE_APP_ID and RENOVATE_APP_PRIVATE_KEY. The
+# token of this run reads the packages of the organization. The host rule of the GitHub Packages Maven registry is set
+# here, in the global config, so the config of a repository can never read a token.
 on:
   schedule:
     - cron: '0 5 * * *'
@@ -10,17 +11,24 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   renovate:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          app-id: ${{ secrets.RENOVATE_APP_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          owner: Cloudeko
       - uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
         with:
-          token: ${{ secrets.RENOVATE_TOKEN }}
+          token: ${{ steps.app.outputs.token }}
         env:
           RENOVATE_AUTODISCOVER: 'true'
           RENOVATE_AUTODISCOVER_FILTER: Cloudeko/*
           RENOVATE_ONBOARDING: 'false'
-          RENOVATE_SECRETS: '{"RENOVATE_TOKEN": "${{ secrets.RENOVATE_TOKEN }}"}'
+          RENOVATE_HOST_RULES: '[{"hostType": "maven", "matchHost": "https://maven.pkg.github.com/cloudeko/", "token": "${{ github.token }}"}]'

@@ -181,3 +181,7 @@ The preset has the following rules:
 - Renovate reads the `dev.cloudeko` artifacts from `https://maven.pkg.github.com/cloudeko/*` with the token of the run.
 
 Renovate also updates the tag of each call to these workflows, such as `@v1`, through its `github-actions` manager.
+
+`renovate.yml` opens the pull requests as the Cloudeko GitHub App. It makes a token for one run from the secrets
+`RENOVATE_APP_ID` and `RENOVATE_APP_PRIVATE_KEY` of this repository. The app needs read and write access to contents,
+pull requests and workflows, and is installed on the organization.

@@ -5,14 +5,6 @@
   "semanticCommitType": "deps",
   "semanticCommitScope": null,
   "automerge": false,
-  "hostRules": [
-    {
-      "description": "Reads the GitHub Packages Maven registry with the token of the run.",
-      "hostType": "maven",
-      "matchHost": "https://maven.pkg.github.com/cloudeko/",
-      "token": "{{ secrets.RENOVATE_TOKEN }}"
-    }
-  ],
   "packageRules": [
     {
       "description": "Looks up the dev.cloudeko artifacts, cloudeko-parent included, in GitHub Packages. Each update gets its own pull request.",
