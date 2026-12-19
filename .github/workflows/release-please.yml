@@ -2,7 +2,7 @@ name: release-please
 
 # Runs release-please. When it creates a release, the workflow verifies and deploys the tag to GitHub Packages. A
 # library attaches its jars to the release. A service builds its native binaries through native.yml and attaches them
-# to the release instead.
+# to the release instead. A caller reads release_created and tag_name to run its own jobs after a release.
 on:
   workflow_call:
     inputs:
@@ -16,6 +16,13 @@ on:
         required: false
         type: string
         default: ''
+    outputs:
+      release_created:
+        description: Whether this run created a release.
+        value: ${{ jobs.release-please.outputs.release_created }}
+      tag_name:
+        description: The tag of the release this run created, such as v0.4.0.
+        value: ${{ jobs.release-please.outputs.tag_name }}
 
 permissions:
   contents: read
