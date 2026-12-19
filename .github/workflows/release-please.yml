@@ -72,7 +72,7 @@ jobs:
         run: mvn verify
 
       - name: Deploy
-        run: mvn -DskipTests deploy
+        run: mvn -DskipTests clean deploy
 
       # The jars of a library start with the name of its repository, such as cloudeko-data-core-0.4.0.jar. A repository
       # whose pom has no modules and the packaging pom, such as cloudeko-parent, builds no jar and attaches none.
