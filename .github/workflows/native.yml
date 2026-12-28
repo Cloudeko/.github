@@ -3,7 +3,9 @@ name: native
 # Builds the native binary of a service on each platform it ships for with mvn -Pnative verify, which also runs the
 # start test of the repository through failsafe. It then uploads the binary as an archive: <BINARY>-<PLATFORM>.tar.gz,
 # or <BINARY>-windows-x64.zip on Windows. A native image builds only on the platform it runs on. On Linux it builds in
-# the Mandrel builder image, as on a developer machine. On Windows it builds with Mandrel on the runner.
+# the Mandrel builder image, as on a developer machine. On Windows it builds with GraalVM Community on the runner. A
+# Windows binary that Mandrel 25.0 builds crashes at its first garbage collection after it reads the DNS servers.
+# GraalVM 25.1 fixed this in https://github.com/oracle/graal/pull/10396.
 on:
   workflow_call:
     inputs:
@@ -87,12 +89,12 @@ jobs:
       - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
         if: runner.os != 'Linux'
         with:
-          distribution: mandrel
+          distribution: graalvm-community
           java-version: '25'
-          version: 25.0.5.1-Final
+          version: '25.6'
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and test the native image with Mandrel
+      - name: Build and test the native image with GraalVM Community
         if: runner.os != 'Linux'
         run: mvn -Pnative verify -pl "$MODULE" -am -Dspotless.check.skip=true -DskipTests
 
